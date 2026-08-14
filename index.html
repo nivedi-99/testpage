@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PharmaExport AI — Global Pharmaceutical Trade Platform</title>
-
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Caveat:wght@600;700&display=swap');
 
 :root{
   --ink:#0F2A3B;
@@ -17,6 +17,8 @@
   --teal-deep:#093F45;
   --amber:#C1780E;
   --amber-light:#FBE8C8;
+  --seal:#B4342C;
+  --seal-light:#FBEAE8;
   --success:#1E8E5A;
   --slate:#57626C;
   --line:#DCE1DF;
@@ -26,6 +28,9 @@
 }
 
 *{margin:0;padding:0;box-sizing:border-box;}
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;}
+}
 
 body{
   font-family:'Inter',sans-serif;
@@ -34,12 +39,17 @@ body{
   background-image:
     linear-gradient(var(--paper) 1px, transparent 1px),
     linear-gradient(90deg, var(--paper) 1px, transparent 1px);
+  background-size:34px 34px;
 }
 
 h1,h2,h3,.display{font-family:'Space Grotesk',sans-serif;}
 .mono{font-family:'IBM Plex Mono',monospace;}
+.hand{font-family:'Caveat',cursive;}
 
 a{color:inherit;}
+button{font-family:inherit;}
+
+:focus-visible{outline:2.5px solid var(--teal);outline-offset:2px;border-radius:4px;}
 
 /* ============ SHARED ============ */
 .eyebrow{
@@ -71,9 +81,13 @@ a{color:inherit;}
 .btn-ghost:hover{border-color:var(--teal);color:var(--teal);}
 .btn-amber{background:var(--amber);color:#fff;}
 .btn-amber:hover{background:#a4660a;}
-.btn-danger{background:#B4342C;color:#fff;}
+.btn-danger{background:var(--seal);color:#fff;}
 .btn-danger:hover{background:#8f2a24;}
+.btn-outline-danger{background:var(--seal-light);color:var(--seal);border:1px solid #f1c9c5;}
+.btn-outline-danger:hover{background:#f4d5d1;}
 .btn-block{width:100%;justify-content:center;}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none !important;}
+.btn-sm{padding:9px 14px;font-size:13px;}
 
 /* ============ NAVBAR ============ */
 .navbar{
@@ -83,11 +97,13 @@ a{color:inherit;}
   border-bottom:1px solid var(--line);
   height:74px;display:flex;align-items:center;justify-content:space-between;
   padding:0 6%;
+  gap:16px;
 }
 .logo{
   font-family:'Space Grotesk',sans-serif;
   font-weight:700;font-size:20px;color:var(--ink);
   display:flex;align-items:center;gap:9px;letter-spacing:-.01em;
+  white-space:nowrap;
 }
 .logo .mark{
   width:32px;height:32px;border-radius:8px;background:var(--teal);
@@ -103,18 +119,44 @@ a{color:inherit;}
 
 .nav-right{display:flex;align-items:center;gap:14px;}
 
-.region-select{position:relative;}
-.region-select select{
-  appearance:none;-webkit-appearance:none;
-  font-family:'IBM Plex Mono',monospace;
-  font-size:12.5px;font-weight:600;color:var(--ink);
-  background:var(--card);border:1.5px solid var(--line);
-  border-radius:8px;padding:9px 30px 9px 12px;cursor:pointer;
+/* ---- Amazon-style port/region selector ---- */
+.port-select{position:relative;}
+.port-btn{
+  display:flex;align-items:center;gap:9px;background:var(--card);
+  border:1.5px solid var(--line);border-radius:8px;padding:8px 12px;
+  cursor:pointer;font-family:'Inter',sans-serif;text-align:left;min-width:158px;
 }
-.region-select::after{
-  content:"▾";position:absolute;right:11px;top:50%;
-  transform:translateY(-50%);pointer-events:none;color:var(--slate);font-size:11px;
+.port-btn:hover{border-color:var(--teal);}
+.port-btn .pb-flag{font-size:18px;}
+.port-btn .pb-text{display:flex;flex-direction:column;line-height:1.15;}
+.port-btn .pb-label{font-size:9.5px;color:var(--slate);text-transform:uppercase;letter-spacing:.06em;font-family:'IBM Plex Mono',monospace;}
+.port-btn .pb-value{font-size:12.5px;font-weight:700;}
+.port-btn .pb-caret{margin-left:auto;color:var(--slate);font-size:10px;transition:.15s;}
+.port-btn[aria-expanded="true"] .pb-caret{transform:rotate(180deg);}
+
+.port-panel{
+  position:absolute;top:calc(100% + 10px);right:0;width:300px;
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  box-shadow:var(--shadow);padding:14px;z-index:300;display:none;
 }
+.port-panel.open{display:block;}
+.port-panel .pp-title{font-size:12px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:7px;}
+.port-search{
+  width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;
+  font-size:13.5px;margin-bottom:10px;font-family:'Inter',sans-serif;
+}
+.port-list{max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;}
+.port-item{
+  display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;
+  cursor:pointer;border:1px solid transparent;background:none;width:100%;text-align:left;
+}
+.port-item:hover{background:var(--paper-dim);}
+.port-item.active{border-color:var(--teal);background:#EAF4F3;}
+.port-item .pi-flag{font-size:17px;}
+.port-item .pi-name{font-size:13.5px;font-weight:600;}
+.port-item .pi-sub{font-size:10.5px;color:var(--slate);font-family:'IBM Plex Mono',monospace;}
+.port-item .pi-check{margin-left:auto;color:var(--teal);font-weight:700;display:none;}
+.port-item.active .pi-check{display:block;}
 
 /* ============ HERO ============ */
 .hero{
@@ -125,6 +167,10 @@ a{color:inherit;}
 .hero::before{
   content:"";position:absolute;top:-120px;right:-120px;width:420px;height:420px;
   border-radius:50%;background:radial-gradient(circle, rgba(13,110,110,0.10), transparent 70%);
+}
+.hero::after{
+  content:"";position:absolute;bottom:-160px;left:-90px;width:340px;height:340px;
+  border-radius:50%;background:radial-gradient(circle, rgba(193,120,14,0.08), transparent 70%);
 }
 .hero-content{max-width:560px;position:relative;z-index:2;}
 .hero-content h1{
@@ -138,7 +184,7 @@ a{color:inherit;}
   margin-top:22px;font-family:'IBM Plex Mono',monospace;font-size:12px;
   color:var(--slate);display:flex;align-items:center;gap:8px;
 }
-.region-note .dot{width:7px;height:7px;border-radius:50%;background:var(--success);}
+.region-note .dot{width:7px;height:7px;border-radius:50%;background:var(--success);box-shadow:0 0 0 3px rgba(30,142,90,0.18);}
 
 /* --- manifest card --- */
 .manifest{
@@ -151,7 +197,7 @@ a{color:inherit;}
   border:2px solid var(--success);color:var(--success);
   font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:600;
   padding:4px 10px;border-radius:5px;transform:rotate(8deg);
-  letter-spacing:.06em;
+  letter-spacing:.06em;animation:stampImpact .6s .4s cubic-bezier(.2,1.5,.4,1) both;
 }
 .manifest-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;}
 .manifest-head .label{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.1em;color:var(--slate);text-transform:uppercase;}
@@ -183,7 +229,7 @@ a{color:inherit;}
 .section-title .eyebrow::before{display:none;}
 
 /* ============ SEARCH + FILTER ============ */
-.catalog-controls{max-width:760px;margin:0 auto 8px;display:flex;gap:10px;flex-wrap:wrap;}
+.catalog-controls{max-width:820px;margin:0 auto 8px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
 .search-box{flex:1;min-width:220px;position:relative;}
 .search-box input{
   width:100%;padding:14px 16px 14px 42px;border:1.5px solid var(--line);
@@ -192,6 +238,10 @@ a{color:inherit;}
 .search-box::before{
   content:"⌕";position:absolute;left:15px;top:50%;transform:translateY(-50%);
   color:var(--slate);font-size:17px;
+}
+.sort-select{
+  padding:12px 14px;border:1.5px solid var(--line);border-radius:9px;background:var(--card);
+  font-size:13px;font-weight:600;color:var(--slate);font-family:'Inter',sans-serif;cursor:pointer;
 }
 .filter-chip{
   padding:12px 16px;border:1.5px solid var(--line);border-radius:9px;
@@ -208,21 +258,40 @@ a{color:inherit;}
 }
 .product-card{
   background:var(--card);border-radius:12px;border:1px solid var(--line);
-  padding:24px 22px 22px;position:relative;transition:.2s ease;overflow:hidden;
+  padding:24px 22px 22px;position:relative;transition:.25s ease;overflow:hidden;
 }
 .product-card::before{
   content:"";position:absolute;top:-1px;left:0;right:0;height:11px;
   background-image:radial-gradient(circle at 6px 6px, var(--paper) 4.4px, transparent 4.7px);
-  background-size:13px 11px;background-repeat:repeat-x;
+  background-size:13px 11px;background-repeat:repeat-x;z-index:2;
 }
-.product-card:hover{transform:translateY(-5px);box-shadow:var(--shadow-sm);border-color:#c9d3d1;}
+.product-card:hover{transform:translateY(-6px);box-shadow:var(--shadow);border-color:#c9d3d1;}
 .product-card.dim{opacity:.42;}
 
-.pc-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;}
+/* signature: customs stamp that lands on hover */
+.stamp-seal{
+  position:absolute;top:14px;right:16px;z-index:3;
+  border:2.5px solid var(--seal);color:var(--seal);
+  font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:9.5px;
+  letter-spacing:.05em;text-transform:uppercase;padding:6px 8px;border-radius:6px;
+  transform:scale(2.6) rotate(-22deg);opacity:0;pointer-events:none;
+  background:rgba(255,255,255,0.85);
+}
+.product-card:hover .stamp-seal{animation:stampImpact .45s cubic-bezier(.25,1.6,.4,1) forwards;}
+@keyframes stampImpact{
+  0%{transform:scale(2.8) rotate(-24deg);opacity:0;}
+  55%{transform:scale(0.9) rotate(-11deg);opacity:1;}
+  75%{transform:scale(1.08) rotate(-13deg);}
+  100%{transform:scale(1) rotate(-12deg);opacity:.92;}
+}
 .product-icon{
   width:46px;height:46px;border-radius:10px;background:var(--paper-dim);
   display:flex;align-items:center;justify-content:center;font-size:22px;
+  transition:.3s ease;
 }
+.product-card:hover .product-icon{transform:rotate(-6deg) scale(1.06);background:var(--amber-light);}
+
+.pc-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;}
 .pc-region{
   font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.05em;
   background:var(--amber-light);color:var(--amber);padding:4px 8px;border-radius:5px;
@@ -249,6 +318,15 @@ a{color:inherit;}
   font-family:'IBM Plex Mono',monospace;font-size:13px;
 }
 
+/* skeleton loading */
+.skeleton-card{background:var(--card);border-radius:12px;border:1px solid var(--line);padding:24px 22px;height:290px;position:relative;overflow:hidden;}
+.skeleton-card::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(100deg, transparent 30%, rgba(15,42,59,0.05) 50%, transparent 70%);
+  background-size:200% 100%;animation:shimmer 1.3s infinite;
+}
+@keyframes shimmer{0%{background-position:180% 0;}100%{background-position:-20% 0;}}
+
 /* ============ QUOTATION ============ */
 .quote-section{background:var(--paper-dim);}
 .quote-container{
@@ -262,6 +340,9 @@ a{color:inherit;}
   width:100%;padding:12px 13px;border:1.5px solid var(--line);border-radius:8px;
   font-size:14.5px;font-family:'Inter',sans-serif;background:var(--paper);
 }
+.form-group input:focus,.form-group select:focus{border-color:var(--teal);}
+.field-error{border-color:var(--seal) !important;}
+.field-error-msg{color:var(--seal);font-size:11.5px;margin-top:5px;font-family:'IBM Plex Mono',monospace;display:none;}
 
 .quote-result{margin-top:24px;padding:24px;background:var(--paper);border:1px dashed var(--line);border-radius:12px;display:none;}
 .quote-result h3{font-family:'Space Grotesk',sans-serif;font-size:17px;margin-bottom:14px;}
@@ -270,10 +351,12 @@ a{color:inherit;}
 .quote-line strong{font-family:'IBM Plex Mono',monospace;}
 .total{border-top:1px solid var(--line);margin-top:6px;padding-top:16px;font-size:21px;font-weight:700;font-family:'Space Grotesk',sans-serif;}
 .total strong{color:var(--teal);}
+.quote-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;}
 
 /* ============ FEATURES ============ */
 .features{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px;}
-.feature{background:var(--card);padding:26px;border-radius:12px;border:1px solid var(--line);}
+.feature{background:var(--card);padding:26px;border-radius:12px;border:1px solid var(--line);transition:.2s;}
+.feature:hover{transform:translateY(-4px);box-shadow:var(--shadow-sm);}
 .feature-icon{
   width:42px;height:42px;border-radius:9px;background:var(--paper-dim);
   display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:16px;
@@ -309,9 +392,10 @@ footer a:hover{color:#fff;}
   border-radius:16px;box-shadow:var(--shadow);display:none;flex-direction:column;
   overflow:hidden;z-index:998;border:1px solid var(--line);
 }
-.chat-header{background:var(--teal);color:#fff;padding:18px;}
+.chat-header{background:var(--teal);color:#fff;padding:18px;display:flex;justify-content:space-between;align-items:center;}
 .chat-header strong{display:block;font-family:'Space Grotesk',sans-serif;}
 .chat-header small{opacity:.85;font-size:12px;}
+.chat-close{background:none;border:none;color:#fff;font-size:18px;cursor:pointer;opacity:.85;}
 .chat-messages{flex:1;padding:15px;overflow-y:auto;background:var(--paper);}
 .message{max-width:80%;padding:10px 13px;border-radius:11px;margin-bottom:10px;font-size:13.5px;line-height:1.45;}
 .bot{background:var(--card);border:1px solid var(--line);}
@@ -337,6 +421,7 @@ footer a:hover{color:#fff;}
   background:var(--card);border-radius:16px;max-width:560px;width:100%;
   max-height:86vh;overflow-y:auto;box-shadow:var(--shadow);
 }
+.modal.wide{max-width:760px;}
 .modal-head{
   padding:22px 26px;border-bottom:1px solid var(--line);
   display:flex;justify-content:space-between;align-items:center;
@@ -350,9 +435,9 @@ footer a:hover{color:#fff;}
   width:56px;height:56px;border-radius:50%;background:var(--paper-dim);
   display:flex;align-items:center;justify-content:center;font-size:24px;margin:0 auto 18px;
 }
-.auth-error{color:#B4342C;font-size:13px;margin-top:10px;text-align:center;display:none;font-family:'IBM Plex Mono',monospace;}
+.auth-error{color:var(--seal);font-size:13px;margin-top:10px;text-align:center;display:none;font-family:'IBM Plex Mono',monospace;}
 
-.admin-tabs{display:flex;gap:8px;margin-bottom:20px;border-bottom:1px solid var(--line);}
+.admin-tabs{display:flex;gap:8px;margin-bottom:20px;border-bottom:1px solid var(--line);flex-wrap:wrap;}
 .admin-tab{
   padding:11px 4px;background:none;border:none;cursor:pointer;font-weight:600;
   font-size:13.5px;color:var(--slate);border-bottom:2px solid transparent;margin-right:14px;
@@ -365,7 +450,11 @@ footer a:hover{color:#fff;}
 }
 .admin-list-item .ali-name{font-weight:600;font-size:14px;}
 .admin-list-item .ali-meta{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--slate);}
-.ali-del{background:#FBEAE8;color:#B4342C;border:none;border-radius:7px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;}
+.ali-actions{display:flex;gap:8px;}
+.ali-btn{border:none;border-radius:7px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;}
+.ali-edit{background:#EAF4F3;color:var(--teal);}
+.ali-edit:hover{background:#d7ebe9;}
+.ali-del{background:var(--seal-light);color:var(--seal);}
 .ali-del:hover{background:#f4d5d1;}
 
 .region-check{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;}
@@ -385,6 +474,53 @@ footer a:hover{color:#fff;}
   color:#fff;padding:5px 10px;border-radius:20px;font-weight:600;
 }
 
+.admin-empty{text-align:center;padding:40px 20px;color:var(--slate);font-family:'IBM Plex Mono',monospace;font-size:12.5px;}
+
+/* ============ INVOICE ============ */
+.invoice-sheet{
+  background:#fff;border:1px solid var(--line);border-radius:12px;padding:32px;
+  position:relative;overflow:hidden;
+}
+.invoice-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:22px;padding-bottom:18px;border-bottom:2px solid var(--ink);}
+.invoice-head h2{font-size:22px;}
+.invoice-head .inv-no{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--slate);margin-top:4px;}
+.invoice-meta{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:22px;}
+.invoice-meta .im-label{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--slate);margin-bottom:4px;}
+.invoice-meta .im-value{font-weight:600;font-size:14px;}
+.invoice-table{width:100%;border-collapse:collapse;margin-bottom:20px;}
+.invoice-table th{text-align:left;font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--slate);border-bottom:1.5px solid var(--ink);padding:8px 6px;}
+.invoice-table td{padding:12px 6px;border-bottom:1px dashed var(--line);font-size:13.5px;}
+.invoice-totals{margin-left:auto;width:260px;}
+.invoice-totals .it-row{display:flex;justify-content:space-between;padding:7px 0;font-size:13.5px;color:var(--slate);}
+.invoice-totals .it-total{display:flex;justify-content:space-between;padding-top:12px;border-top:2px solid var(--ink);font-size:19px;font-weight:700;font-family:'Space Grotesk',sans-serif;color:var(--ink);}
+.invoice-note{margin-top:24px;font-size:11px;color:var(--slate);line-height:1.6;border-top:1px solid var(--line);padding-top:16px;}
+.invoice-seal{
+  position:absolute;top:60px;right:40px;border:3px solid var(--seal);color:var(--seal);
+  font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:13px;padding:10px 14px;
+  border-radius:8px;transform:scale(2.4) rotate(-16deg);opacity:0;text-align:center;line-height:1.3;
+  background:rgba(255,255,255,0.9);pointer-events:none;
+}
+.invoice-seal.show{animation:stampImpact .5s cubic-bezier(.25,1.6,.4,1) forwards;}
+.invoice-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:20px;}
+
+@media print{
+  body *{visibility:hidden;}
+  #printArea, #printArea *{visibility:visible;}
+  #printArea{position:absolute;top:0;left:0;width:100%;padding:20px;}
+  .invoice-actions, .invoice-seal{display:none !important;}
+}
+
+/* ============ TOASTS ============ */
+.toast-stack{position:fixed;left:25px;bottom:25px;display:flex;flex-direction:column;gap:10px;z-index:1100;}
+.toast{
+  background:var(--ink);color:#fff;padding:13px 18px;border-radius:9px;font-size:13.5px;
+  box-shadow:var(--shadow-sm);display:flex;align-items:center;gap:10px;min-width:220px;
+  animation:toastIn .25s ease;
+}
+.toast.success{background:var(--success);}
+.toast.error{background:var(--seal);}
+@keyframes toastIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+
 /* ============ RESPONSIVE ============ */
 @media(max-width:900px){
   .nav-links{display:none;}
@@ -397,6 +533,10 @@ footer a:hover{color:#fff;}
   .chatbot{right:10px;bottom:150px;width:calc(100% - 20px);}
   .chat-button{right:14px;bottom:86px;}
   .lock-button{right:14px;bottom:20px;}
+  .invoice-meta{grid-template-columns:1fr;}
+  .invoice-actions{grid-template-columns:1fr;}
+  .quote-actions{grid-template-columns:1fr;}
+  .port-panel{right:-70px;width:280px;}
 }
 </style>
 </head>
@@ -412,16 +552,20 @@ footer a:hover{color:#fff;}
     <a href="#contact">Contact</a>
   </div>
   <div class="nav-right">
-    <div class="region-select">
-      <select id="regionSelect" onchange="onRegionChange()">
-        <option value="Global">🌍 Global</option>
-        <option value="Europe">🇪🇺 Europe</option>
-        <option value="North America">🇺🇸 North America</option>
-        <option value="Middle East">🇦🇪 Middle East</option>
-        <option value="Asia Pacific">🌏 Asia Pacific</option>
-        <option value="Africa">🌍 Africa</option>
-        <option value="Latin America">🌎 Latin America</option>
-      </select>
+    <div class="port-select">
+      <button class="port-btn" id="portBtn" aria-haspopup="listbox" aria-expanded="false" onclick="togglePortPanel()">
+        <span class="pb-flag" id="pbFlag">🌍</span>
+        <span class="pb-text">
+          <span class="pb-label">Ship to</span>
+          <span class="pb-value" id="pbValue">Global</span>
+        </span>
+        <span class="pb-caret">▾</span>
+      </button>
+      <div class="port-panel" id="portPanel" role="listbox">
+        <div class="pp-title">🚢 Choose destination region</div>
+        <input type="text" class="port-search" id="portSearch" placeholder="Search region or country..." onkeyup="renderPortList()">
+        <div class="port-list" id="portList"></div>
+      </div>
     </div>
     <a href="#quotation" class="btn btn-primary">Get Quote</a>
   </div>
@@ -432,7 +576,7 @@ footer a:hover{color:#fff;}
   <div class="hero-content">
     <div class="eyebrow">B2B Pharmaceutical Export Platform</div>
     <h1>Global pharma trade, <em>documented right.</em></h1>
-    <p>Manage your export catalog, respond to international buyers and generate preliminary quotations — all from one platform built for pharmaceutical trade.</p>
+    <p>Manage your export catalog, respond to international buyers and generate preliminary invoices — all from one platform built for pharmaceutical trade.</p>
     <div class="hero-buttons">
       <button class="btn btn-primary" onclick="document.getElementById('products').scrollIntoView({behavior:'smooth'})">Browse Catalog</button>
       <button class="btn btn-ghost" onclick="openChat()">💬 Ask AI Assistant</button>
@@ -457,9 +601,9 @@ footer a:hover{color:#fff;}
 
 <!-- STATS -->
 <div class="stats">
-  <div class="stat"><b id="statProducts">0</b><span>Catalog Items</span></div>
-  <div class="stat"><b>40+</b><span>Countries Served</span></div>
-  <div class="stat"><b>2,400+</b><span>Inquiries Handled</span></div>
+  <div class="stat"><b id="statProducts" data-target="0">0</b><span>Catalog Items</span></div>
+  <div class="stat"><b id="statCountries" data-target="40">0</b><span>Countries Served</span></div>
+  <div class="stat"><b id="statInquiries" data-target="2400">0</b><span>Inquiries Handled</span></div>
   <div class="stat"><b>24/7</b><span>AI Assistant</span></div>
 </div>
 
@@ -472,7 +616,13 @@ footer a:hover{color:#fff;}
   </div>
 
   <div class="catalog-controls">
-    <div class="search-box"><input type="text" id="searchInput" placeholder="Search medicine, brand or generic..." onkeyup="renderProducts()"></div>
+    <div class="search-box"><input type="text" id="searchInput" placeholder="Search medicine, brand or generic..." onkeyup="renderProducts()" aria-label="Search catalog"></div>
+    <select class="sort-select" id="sortSelect" onchange="renderProducts()" aria-label="Sort catalog">
+      <option value="default">Sort: Featured</option>
+      <option value="price-asc">Price: Low to High</option>
+      <option value="price-desc">Price: High to Low</option>
+      <option value="name-asc">Name: A–Z</option>
+    </select>
   </div>
   <div class="catalog-controls" id="categoryChips"></div>
   <div class="catalog-note" id="catalogNote"></div>
@@ -494,8 +644,8 @@ footer a:hover{color:#fff;}
 <section class="section quote-section" id="quotation">
   <div class="section-title">
     <div class="eyebrow">Quotation Engine</div>
-    <h2>Generate Quotation</h2>
-    <p>Create an instant preliminary export quotation.</p>
+    <h2>Generate Quotation & Invoice</h2>
+    <p>Create an instant preliminary export quotation, then turn it into a shareable invoice.</p>
   </div>
 
   <div class="quote-container">
@@ -509,8 +659,14 @@ footer a:hover{color:#fff;}
         <input type="number" id="quantity" value="10" min="1">
       </div>
       <div class="form-group">
+        <label>Buyer / Company Name</label>
+        <input type="text" id="buyerName" placeholder="e.g. Nordic Pharma GmbH">
+        <div class="field-error-msg" id="buyerNameError">Please enter a buyer or company name.</div>
+      </div>
+      <div class="form-group">
         <label>Destination Country</label>
         <input type="text" id="country" placeholder="e.g. Germany">
+        <div class="field-error-msg" id="countryError">Please enter a destination country.</div>
       </div>
       <div class="form-group">
         <label>Currency</label>
@@ -519,6 +675,10 @@ footer a:hover{color:#fff;}
           <option value="€">EUR (€)</option>
           <option value="£">GBP (£)</option>
         </select>
+      </div>
+      <div class="form-group">
+        <label>Buyer Email (optional)</label>
+        <input type="email" id="buyerEmail" placeholder="buyer@company.com">
       </div>
     </div>
 
@@ -531,8 +691,10 @@ footer a:hover{color:#fff;}
       <div class="quote-line"><span>Product Value</span><strong id="productValue"></strong></div>
       <div class="quote-line"><span>Shipping</span><strong id="shippingValue"></strong></div>
       <div class="quote-line total"><span>Estimated Total</span><strong id="grandTotal"></strong></div>
-      <br>
-      <button class="btn btn-amber btn-block" onclick="sendWhatsApp()">📱 Send Inquiry on WhatsApp</button>
+      <div class="quote-actions">
+        <button class="btn btn-ink btn-ghost" style="border-color:var(--ink);" onclick="openInvoice()">🧾 Convert to Invoice</button>
+        <button class="btn btn-amber" onclick="sendWhatsApp()">📱 Send on WhatsApp</button>
+      </div>
     </div>
   </div>
 </section>
@@ -547,10 +709,12 @@ footer a:hover{color:#fff;}
   <div class="features">
     <div class="feature"><div class="feature-icon">📦</div><h3>Product Management</h3><p>Maintain products, brands, strengths, manufacturers, packaging and pricing from one admin panel.</p></div>
     <div class="feature"><div class="feature-icon">🤖</div><h3>AI Sales Assistant</h3><p>Automatically answer common buyer inquiries using your live product catalog.</p></div>
-    <div class="feature"><div class="feature-icon">💰</div><h3>Quotation Engine</h3><p>Calculate product value, shipping and estimated totals automatically, in multiple currencies.</p></div>
-    <div class="feature"><div class="feature-icon">🌍</div><h3>Region Selector</h3><p>Buyers browse catalog availability and pricing context by their own region.</p></div>
+    <div class="feature"><div class="feature-icon">🧾</div><h3>Quotation → Invoice</h3><p>Turn any quotation into a numbered, printable export invoice in one click.</p></div>
+    <div class="feature"><div class="feature-icon">📊</div><h3>Excel Export</h3><p>Download every invoice ever generated as a spreadsheet for your records.</p></div>
+    <div class="feature"><div class="feature-icon">🚢</div><h3>Region Selector</h3><p>Buyers browse catalog availability and pricing context by destination region.</p></div>
     <div class="feature"><div class="feature-icon">📱</div><h3>WhatsApp Integration</h3><p>Send generated inquiries straight to your sales WhatsApp line.</p></div>
-    <div class="feature"><div class="feature-icon">🔒</div><h3>Admin Control</h3><p>Password-protected panel to upload and remove medicine posts anytime.</p></div>
+    <div class="feature"><div class="feature-icon">🔒</div><h3>Admin Control</h3><p>Password-protected panel to upload, edit and remove medicine posts anytime.</p></div>
+    <div class="feature"><div class="feature-icon">✨</div><h3>Live Catalog Sync</h3><p>Changes you make in the admin panel go live on the catalog instantly for every visitor.</p></div>
   </div>
 </section>
 
@@ -559,7 +723,7 @@ footer a:hover{color:#fff;}
   <div class="footer-grid">
     <div><h2>PharmaExport AI</h2><p>International pharmaceutical B2B sales management platform.</p></div>
     <div><h3>Platform</h3><a href="#products">Catalog</a><a href="#quotation">Quotation</a><a href="#features">Platform</a></div>
-    <div><h3>Contact</h3><a href="#">WhatsApp</a><a href="#">Email</a><a href="#">Support</a></div>
+    <div><h3>Contact</h3><a href="#" onclick="openChat();return false;">WhatsApp</a><a href="#">Email</a><a href="#">Support</a></div>
   </div>
   <div class="disclaimer">
     This website is a demonstration prototype. Pharmaceutical exports must comply with applicable laws, licensing requirements, prescription/controlled-medicine restrictions, import regulations and destination-country requirements. Product data shown is sample content pending verification.
@@ -567,28 +731,31 @@ footer a:hover{color:#fff;}
 </footer>
 
 <!-- CHAT -->
-<button class="chat-button" onclick="openChat()">💬</button>
-<div class="chatbot" id="chatbot">
-  <div class="chat-header"><strong>PharmaExport AI</strong><small>Sales Assistant</small></div>
+<button class="chat-button" onclick="openChat()" aria-label="Open AI sales assistant">💬</button>
+<div class="chatbot" id="chatbot" role="dialog" aria-label="AI sales assistant chat">
+  <div class="chat-header">
+    <div><strong>PharmaExport AI</strong><small>Sales Assistant</small></div>
+    <button class="chat-close" onclick="closeChat()" aria-label="Close chat">✕</button>
+  </div>
   <div class="chat-messages" id="chatMessages">
     <div class="message bot">Hello! 👋<br><br>I can help you find products and prepare a preliminary inquiry.<br><br>What medicine are you looking for?</div>
   </div>
   <div class="chat-input">
-    <input type="text" id="chatInput" placeholder="Type your inquiry..." onkeypress="handleEnter(event)">
-    <button onclick="sendMessage()">➤</button>
+    <input type="text" id="chatInput" placeholder="Type your inquiry..." onkeypress="handleEnter(event)" aria-label="Chat message">
+    <button onclick="sendMessage()" aria-label="Send message">➤</button>
   </div>
 </div>
 
 <!-- ADMIN LOCK -->
-<button class="lock-button" onclick="openAdmin()" title="Admin access">🔒</button>
+<button class="lock-button" onclick="openAdmin()" title="Admin access" aria-label="Open admin master control">🔒</button>
 
 <!-- ADMIN AUTH MODAL -->
 <div class="modal-overlay" id="authOverlay">
-  <div class="modal">
-    <div class="modal-head"><h3>🔒 Master Control</h3><button class="modal-close" onclick="closeAuth()">✕</button></div>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Admin login">
+    <div class="modal-head"><h3>🔒 Master Control</h3><button class="modal-close" onclick="closeAuth()" aria-label="Close">✕</button></div>
     <div class="modal-body">
       <div class="auth-icon">🔑</div>
-      <p style="text-align:center;color:var(--slate);font-size:13.5px;margin-bottom:18px;">Enter the admin password to upload or remove medicine posts.</p>
+      <p style="text-align:center;color:var(--slate);font-size:13.5px;margin-bottom:18px;">Enter the admin password to upload, edit or remove medicine posts.</p>
       <div class="form-group">
         <label>Password</label>
         <input type="password" id="adminPassword" placeholder="••••••••" onkeypress="if(event.key==='Enter')checkPassword()">
@@ -601,18 +768,20 @@ footer a:hover{color:#fff;}
 
 <!-- ADMIN PANEL MODAL -->
 <div class="modal-overlay" id="adminOverlay">
-  <div class="modal">
+  <div class="modal wide" role="dialog" aria-modal="true" aria-label="Admin master control panel">
     <div class="modal-head">
       <h3>🔒 Master Control <span class="status-pill" style="margin-left:6px;">UNLOCKED</span></h3>
-      <button class="modal-close" onclick="closeAdmin()">✕</button>
+      <button class="modal-close" onclick="closeAdmin()" aria-label="Close">✕</button>
     </div>
     <div class="modal-body">
       <div class="admin-tabs">
         <button class="admin-tab active" id="tabUpload" onclick="switchTab('upload')">Upload New Post</button>
         <button class="admin-tab" id="tabManage" onclick="switchTab('manage')">Manage Posts (<span id="manageCount">0</span>)</button>
+        <button class="admin-tab" id="tabInvoices" onclick="switchTab('invoices')">Invoices (<span id="invoiceCount">0</span>)</button>
       </div>
 
       <div id="uploadPane">
+        <input type="hidden" id="editingId" value="">
         <div class="form-grid">
           <div class="form-group"><label>Medicine Name</label><input type="text" id="fName" placeholder="e.g. Pregabalin 300mg"></div>
           <div class="form-group"><label>Generic Name</label><input type="text" id="fGeneric" placeholder="e.g. Pregabalin"></div>
@@ -631,7 +800,7 @@ footer a:hover{color:#fff;}
         </div>
         <div class="form-group">
           <label>Available Regions</label>
-          <div class="region-check">
+          <div class="region-check" id="regionCheckboxes">
             <label><input type="checkbox" value="Europe" checked>Europe</label>
             <label><input type="checkbox" value="North America" checked>North America</label>
             <label><input type="checkbox" value="Middle East" checked>Middle East</label>
@@ -640,16 +809,86 @@ footer a:hover{color:#fff;}
             <label><input type="checkbox" value="Latin America" checked>Latin America</label>
           </div>
         </div>
-        <button class="btn btn-primary btn-block" onclick="uploadPost()">Upload Medicine Post</button>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-primary btn-block" id="uploadBtn" onclick="uploadPost()">Upload Medicine Post</button>
+          <button class="btn btn-ghost" id="cancelEditBtn" style="display:none;" onclick="cancelEdit()">Cancel</button>
+        </div>
         <div class="save-msg" id="uploadMsg">✓ Post uploaded to live catalog</div>
       </div>
 
       <div id="managePane" style="display:none;">
         <div id="manageList"></div>
       </div>
+
+      <div id="invoicesPane" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+          <p style="color:var(--slate);font-size:13px;">All quotations converted to invoices, saved locally to this catalog's shared storage.</p>
+          <button class="btn btn-amber btn-sm" onclick="exportInvoicesToExcel()">⬇ Export to Excel</button>
+        </div>
+        <div id="invoiceList"></div>
+      </div>
     </div>
   </div>
 </div>
+
+<!-- INVOICE MODAL -->
+<div class="modal-overlay" id="invoiceOverlay">
+  <div class="modal wide" role="dialog" aria-modal="true" aria-label="Export invoice">
+    <div class="modal-head">
+      <h3>🧾 Export Invoice</h3>
+      <button class="modal-close" onclick="closeInvoice()" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="printArea">
+        <div class="invoice-sheet" id="invoiceSheet">
+          <div class="invoice-seal" id="invoiceSeal">EXPORT<br>APPROVED</div>
+          <div class="invoice-head">
+            <div>
+              <h2>PharmaExport AI</h2>
+              <div class="inv-no mono">Pro-forma Export Invoice</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="inv-no mono" id="invNumber">INV-2026-0001</div>
+              <div class="inv-no mono" id="invDate">14 Aug 2026</div>
+            </div>
+          </div>
+          <div class="invoice-meta">
+            <div>
+              <div class="im-label">Billed To</div>
+              <div class="im-value" id="invBuyer">—</div>
+              <div class="inv-no mono" id="invEmail">—</div>
+            </div>
+            <div>
+              <div class="im-label">Destination / Region</div>
+              <div class="im-value" id="invCountry">—</div>
+              <div class="inv-no mono" id="invRegion">—</div>
+            </div>
+          </div>
+          <table class="invoice-table">
+            <thead><tr><th>Product</th><th>Generic</th><th>Qty</th><th>Unit Price</th><th>Line Total</th></tr></thead>
+            <tbody id="invLineItems"></tbody>
+          </table>
+          <div class="invoice-totals">
+            <div class="it-row"><span>Product Value</span><strong id="invProductValue">—</strong></div>
+            <div class="it-row"><span>Shipping Estimate</span><strong id="invShipping">—</strong></div>
+            <div class="it-total"><span>Total Due</span><strong id="invTotal">—</strong></div>
+          </div>
+          <div class="invoice-note">
+            This is a preliminary pro-forma invoice for reference only and does not constitute a binding sales contract. Final pricing, taxes, licensing and shipping costs will be confirmed upon order verification. Export is subject to destination-country import regulations and controlled-substance licensing where applicable.
+          </div>
+        </div>
+      </div>
+      <div class="invoice-actions">
+        <button class="btn btn-ghost" onclick="printInvoice()">🖨️ Print / Save as PDF</button>
+        <button class="btn btn-primary" onclick="saveInvoiceToExcel()">📊 Save to Excel</button>
+        <button class="btn btn-amber" onclick="sendWhatsApp()">📱 Send on WhatsApp</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOASTS -->
+<div class="toast-stack" id="toastStack"></div>
 
 <script>
 /* ================= CONFIG ================= */
@@ -667,18 +906,40 @@ const DEFAULT_CATALOG = [
   {id:"p6", name:"Gabapentin 800mg", generic:"Gabapentin", manufacturer:"Sample Manufacturer", packing:"1 x 10", price:2.00, category:"Neurology", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific","Africa","Latin America"]}
 ];
 
+const REGIONS = [
+  {id:"Global", flag:"🌍", sub:"All listed markets"},
+  {id:"Europe", flag:"🇪🇺", sub:"EU + EEA markets"},
+  {id:"North America", flag:"🇺🇸", sub:"US · Canada · Mexico"},
+  {id:"Middle East", flag:"🇦🇪", sub:"GCC + Levant"},
+  {id:"Asia Pacific", flag:"🌏", sub:"APAC markets"},
+  {id:"Africa", flag:"🌍", sub:"Sub-Saharan + North Africa"},
+  {id:"Latin America", flag:"🌎", sub:"South & Central America"}
+];
 const REGION_CURRENCY = {
   "Global":"$", "Europe":"€", "North America":"$", "Middle East":"$",
   "Asia Pacific":"$", "Africa":"$", "Latin America":"$"
 };
 
 let catalog = [];
+let invoices = [];
+let invoiceCounter = 1;
 let activeCategory = "All";
 let currentRegion = "Global";
 let isAdmin = false;
 
+/* ================= TOASTS ================= */
+function showToast(msg, type){
+  const stack = document.getElementById('toastStack');
+  const t = document.createElement('div');
+  t.className = "toast " + (type || "");
+  t.innerText = msg;
+  stack.appendChild(t);
+  setTimeout(() => { t.style.opacity = "0"; t.style.transition = ".3s"; setTimeout(()=>t.remove(), 300); }, 3200);
+}
+
 /* ================= STORAGE ================= */
 async function loadCatalog(){
+  document.getElementById('productContainer').innerHTML = Array(3).fill('<div class="skeleton-card"></div>').join('');
   try{
     const res = await window.storage.get('catalog', true);
     catalog = JSON.parse(res.value);
@@ -686,19 +947,111 @@ async function loadCatalog(){
     catalog = DEFAULT_CATALOG.slice();
     await saveCatalog();
   }
+  try{
+    const invRes = await window.storage.get('invoices', true);
+    invoices = JSON.parse(invRes.value);
+  }catch(e){ invoices = []; }
+  try{
+    const cRes = await window.storage.get('invoiceCounter', true);
+    invoiceCounter = parseInt(cRes.value) || 1;
+  }catch(e){ invoiceCounter = 1; }
+
   renderProducts();
   renderQuoteOptions();
   renderCategoryChips();
-  document.getElementById('statProducts').innerText = catalog.length;
+  renderPortList();
+  animateStat('statProducts', catalog.length);
+  animateStat('statCountries', 40);
+  animateStat('statInquiries', 2400 + invoices.length);
 }
 
 async function saveCatalog(){
   try{
-    await window.storage.set('catalog', JSON.stringify(catalog), true);
+    const result = await window.storage.set('catalog', JSON.stringify(catalog), true);
+    if(!result) showToast("Could not save catalog changes.", "error");
   }catch(e){
     console.error("Storage error:", e);
-    alert("Could not save changes. Please try again.");
+    showToast("Could not save changes. Please try again.", "error");
   }
+}
+
+async function saveInvoices(){
+  try{ await window.storage.set('invoices', JSON.stringify(invoices), true); }
+  catch(e){ console.error("Storage error:", e); showToast("Could not save invoice record.", "error"); }
+}
+
+async function saveInvoiceCounter(){
+  try{ await window.storage.set('invoiceCounter', String(invoiceCounter), true); }
+  catch(e){ console.error("Storage error:", e); }
+}
+
+/* ================= STAT COUNT-UP ================= */
+function animateStat(id, target){
+  const el = document.getElementById(id);
+  if(!el) return;
+  const start = 0;
+  const duration = 900;
+  const startTime = performance.now();
+  function tick(now){
+    const progress = Math.min((now - startTime) / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    el.innerText = Math.round(start + (target - start) * eased).toLocaleString();
+    if(progress < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+/* ================= PORT / REGION SELECTOR ================= */
+function togglePortPanel(){
+  const panel = document.getElementById('portPanel');
+  const btn = document.getElementById('portBtn');
+  const open = !panel.classList.contains('open');
+  panel.classList.toggle('open', open);
+  btn.setAttribute('aria-expanded', open ? 'true':'false');
+  if(open){ document.getElementById('portSearch').value=""; renderPortList(); document.getElementById('portSearch').focus(); }
+}
+document.addEventListener('click', function(e){
+  const wrap = document.querySelector('.port-select');
+  if(wrap && !wrap.contains(e.target)){
+    document.getElementById('portPanel').classList.remove('open');
+    document.getElementById('portBtn').setAttribute('aria-expanded','false');
+  }
+});
+document.addEventListener('keydown', function(e){
+  if(e.key === "Escape"){
+    document.getElementById('portPanel').classList.remove('open');
+    closeChat(true);
+  }
+});
+
+function renderPortList(){
+  const q = (document.getElementById('portSearch').value || "").toLowerCase();
+  const list = REGIONS.filter(r => r.id.toLowerCase().includes(q) || r.sub.toLowerCase().includes(q));
+  const el = document.getElementById('portList');
+  if(list.length === 0){ el.innerHTML = '<div class="admin-empty">No matching region found.</div>'; return; }
+  el.innerHTML = list.map(r => `
+    <button class="port-item ${r.id===currentRegion?'active':''}" onclick="selectPort('${r.id}')">
+      <span class="pi-flag">${r.flag}</span>
+      <span>
+        <div class="pi-name">${r.id}</div>
+        <div class="pi-sub">${r.sub}</div>
+      </span>
+      <span class="pi-check">✓</span>
+    </button>
+  `).join('');
+}
+
+function selectPort(regionId){
+  currentRegion = regionId;
+  const r = REGIONS.find(x => x.id === regionId);
+  document.getElementById('pbFlag').innerText = r.flag;
+  document.getElementById('pbValue').innerText = r.id;
+  document.getElementById('regionNoteText').innerText = "Showing catalog availability for: " + r.id;
+  document.getElementById('currency').value = REGION_CURRENCY[regionId] || "$";
+  document.getElementById('portPanel').classList.remove('open');
+  document.getElementById('portBtn').setAttribute('aria-expanded','false');
+  renderPortList();
+  renderProducts();
 }
 
 /* ================= CATEGORY CHIPS ================= */
@@ -711,24 +1064,20 @@ function renderCategoryChips(){
 }
 function setCategory(c){ activeCategory = c; renderCategoryChips(); renderProducts(); }
 
-/* ================= REGION ================= */
-function onRegionChange(){
-  currentRegion = document.getElementById('regionSelect').value;
-  document.getElementById('regionNoteText').innerText = "Showing catalog availability for: " + currentRegion;
-  const cur = REGION_CURRENCY[currentRegion] || "$";
-  document.getElementById('currency').value = cur;
-  renderProducts();
-}
-
 /* ================= PRODUCTS ================= */
 function renderProducts(){
   const search = document.getElementById('searchInput').value.toLowerCase();
+  const sort = document.getElementById('sortSelect') ? document.getElementById('sortSelect').value : 'default';
   const container = document.getElementById('productContainer');
 
   let list = catalog.filter(p =>
     (p.name.toLowerCase().includes(search) || p.generic.toLowerCase().includes(search)) &&
     (activeCategory === "All" || p.category === activeCategory)
   );
+
+  if(sort === 'price-asc') list = list.slice().sort((a,b)=>a.price-b.price);
+  if(sort === 'price-desc') list = list.slice().sort((a,b)=>b.price-a.price);
+  if(sort === 'name-asc') list = list.slice().sort((a,b)=>a.name.localeCompare(b.name));
 
   if(list.length === 0){
     container.innerHTML = `<div class="empty-catalog">No medicines match your search. Try a different term or category.</div>`;
@@ -743,6 +1092,7 @@ function renderProducts(){
     const inRegion = currentRegion === "Global" || (p.regions||[]).includes(currentRegion);
     return `
       <div class="product-card ${inRegion?'':'dim'}">
+        <div class="stamp-seal">${inRegion ? 'Cleared · '+currentRegion : 'Not Listed'}</div>
         <div class="pc-top">
           <div class="product-icon">${p.icon || '💊'}</div>
           <div class="pc-region">${inRegion ? currentRegion : 'Not listed here'}</div>
@@ -772,15 +1122,41 @@ function renderQuoteOptions(){
   sel.innerHTML = catalog.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
 }
 
+function validateQuoteForm(){
+  let valid = true;
+  const buyer = document.getElementById('buyerName');
+  const country = document.getElementById('country');
+  document.getElementById('buyerNameError').style.display = "none";
+  document.getElementById('countryError').style.display = "none";
+  buyer.classList.remove('field-error');
+  country.classList.remove('field-error');
+
+  if(!buyer.value.trim()){
+    buyer.classList.add('field-error');
+    document.getElementById('buyerNameError').style.display = "block";
+    valid = false;
+  }
+  if(!country.value.trim()){
+    country.classList.add('field-error');
+    document.getElementById('countryError').style.display = "block";
+    valid = false;
+  }
+  return valid;
+}
+
 function generateQuote(){
   const id = document.getElementById('quoteProduct').value;
   const quantity = parseInt(document.getElementById('quantity').value);
-  const country = document.getElementById('country').value;
   const currency = document.getElementById('currency').value;
   const product = catalog.find(p => p.id === id);
 
-  if(!product){ alert("Please select a product."); return; }
-  if(!quantity || quantity <= 0){ alert("Please enter a valid quantity."); return; }
+  if(!product){ showToast("Please select a product.", "error"); return; }
+  if(!quantity || quantity <= 0){ showToast("Please enter a valid quantity.", "error"); return; }
+  if(!validateQuoteForm()){ showToast("Please complete the required fields.", "error"); return; }
+
+  const country = document.getElementById('country').value.trim();
+  const buyerName = document.getElementById('buyerName').value.trim();
+  const buyerEmail = document.getElementById('buyerEmail').value.trim();
 
   const productTotal = product.price * quantity;
   let shipping = 35;
@@ -794,30 +1170,119 @@ function generateQuote(){
   document.getElementById('shippingValue').innerText = currency + shipping.toFixed(2);
   document.getElementById('grandTotal').innerText = currency + total.toFixed(2);
   document.getElementById('quoteResult').style.display = "block";
+  document.getElementById('quoteResult').scrollIntoView({behavior:'smooth', block:'nearest'});
 
-  window.currentQuote = { product: product.name, quantity, country, total, currency };
+  window.currentQuote = {
+    product: product.name, generic: product.generic, unitPrice: product.price,
+    quantity, country, buyerName, buyerEmail, region: currentRegion,
+    productTotal, shipping, total, currency
+  };
+  showToast("Quotation generated.", "success");
 }
 
 function sendWhatsApp(){
-  if(!window.currentQuote){ alert("Please generate a quotation first."); return; }
+  if(!window.currentQuote){ showToast("Please generate a quotation first.", "error"); return; }
   const q = window.currentQuote;
   const message = `Hello, I would like to inquire about:
 
 Product: ${q.product}
 Quantity: ${q.quantity} strips
+Buyer: ${q.buyerName || "Not specified"}
 Destination: ${q.country || "Not specified"}
 
 Estimated Total: ${q.currency}${q.total.toFixed(2)}
 
 Please confirm availability, final quotation and applicable shipping/import requirements.`;
 
-  const phone = "918830290410"; // Replace with your business WhatsApp number (country code + number, no + or spaces)
+  const phone = "919588423570"; // Replace with your business WhatsApp number (country code + number, no + or spaces)
   const url = "https://wa.me/" + phone + "?text=" + encodeURIComponent(message);
   window.open(url, "_blank");
 }
 
+/* ================= INVOICE ================= */
+function openInvoice(){
+  if(!window.currentQuote){ showToast("Please generate a quotation first.", "error"); return; }
+  const q = window.currentQuote;
+
+  const invNo = "INV-" + new Date().getFullYear() + "-" + String(invoiceCounter).padStart(4,'0');
+  const dateStr = new Date().toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'});
+
+  document.getElementById('invNumber').innerText = invNo;
+  document.getElementById('invDate').innerText = dateStr;
+  document.getElementById('invBuyer').innerText = q.buyerName || "Not specified";
+  document.getElementById('invEmail').innerText = q.buyerEmail || "—";
+  document.getElementById('invCountry').innerText = q.country || "Not specified";
+  document.getElementById('invRegion').innerText = q.region;
+  document.getElementById('invLineItems').innerHTML = `
+    <tr>
+      <td><strong>${q.product}</strong></td>
+      <td>${q.generic}</td>
+      <td>${q.quantity}</td>
+      <td>${q.currency}${q.unitPrice.toFixed(2)}</td>
+      <td>${q.currency}${q.productTotal.toFixed(2)}</td>
+    </tr>`;
+  document.getElementById('invProductValue').innerText = q.currency + q.productTotal.toFixed(2);
+  document.getElementById('invShipping').innerText = q.currency + q.shipping.toFixed(2);
+  document.getElementById('invTotal').innerText = q.currency + q.total.toFixed(2);
+
+  window.currentInvoice = {
+    number: invNo, date: dateStr, buyer: q.buyerName, email: q.buyerEmail,
+    country: q.country, region: q.region, product: q.product, generic: q.generic,
+    quantity: q.quantity, unitPrice: q.unitPrice, productValue: q.productTotal,
+    shipping: q.shipping, total: q.total, currency: q.currency, saved:false
+  };
+
+  const seal = document.getElementById('invoiceSeal');
+  seal.classList.remove('show');
+  void seal.offsetWidth;
+  document.getElementById('invoiceOverlay').style.display = "flex";
+  setTimeout(() => seal.classList.add('show'), 250);
+}
+function closeInvoice(){ document.getElementById('invoiceOverlay').style.display = "none"; }
+
+function printInvoice(){ window.print(); }
+
+async function persistCurrentInvoice(){
+  if(!window.currentInvoice) return null;
+  if(window.currentInvoice.saved) return window.currentInvoice;
+  invoices.push(Object.assign({}, window.currentInvoice));
+  invoiceCounter += 1;
+  window.currentInvoice.saved = true;
+  await saveInvoices();
+  await saveInvoiceCounter();
+  return window.currentInvoice;
+}
+
+async function saveInvoiceToExcel(){
+  if(!window.currentInvoice){ showToast("Generate an invoice first.", "error"); return; }
+  await persistCurrentInvoice();
+  showToast("Invoice saved. Preparing Excel file...", "success");
+  exportRowsToExcel([window.currentInvoice], "Invoice_" + window.currentInvoice.number);
+}
+
+function exportRowsToExcel(rows, filename){
+  if(typeof XLSX === 'undefined'){ showToast("Excel library failed to load.", "error"); return; }
+  const data = rows.map(r => ({
+    "Invoice #": r.number, "Date": r.date, "Buyer": r.buyer, "Email": r.email,
+    "Product": r.product, "Generic": r.generic, "Quantity": r.quantity,
+    "Unit Price": r.unitPrice, "Product Value": r.productValue, "Shipping": r.shipping,
+    "Total": r.total, "Currency": r.currency, "Destination Country": r.country, "Region": r.region
+  }));
+  const ws = XLSX.utils.json_to_sheet(data);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Invoices");
+  XLSX.writeFile(wb, (filename || "PharmaExport_Invoices") + ".xlsx");
+}
+
+function exportInvoicesToExcel(){
+  if(invoices.length === 0){ showToast("No invoices saved yet.", "error"); return; }
+  exportRowsToExcel(invoices, "PharmaExport_Invoices");
+  showToast("Excel file downloaded.", "success");
+}
+
 /* ================= CHATBOT ================= */
-function openChat(){ document.getElementById('chatbot').style.display = "flex"; }
+function openChat(){ document.getElementById('chatbot').style.display = "flex"; document.getElementById('chatInput').focus(); }
+function closeChat(onlyIfEscape){ if(onlyIfEscape===true){ } document.getElementById('chatbot').style.display = "none"; }
 function handleEnter(e){ if(e.key === "Enter") sendMessage(); }
 
 function sendMessage(){
@@ -844,8 +1309,8 @@ function generateBotResponse(text){
   if(match){
     return `Yes, ${match.name} is listed in our catalog (from $${Number(match.price).toFixed(2)}/strip). Please share the required quantity and destination country for a preliminary inquiry.`;
   }
-  if(query.includes("price") || query.includes("quote")){
-    return "Sure. Please tell me the product name, required quantity and destination country.";
+  if(query.includes("price") || query.includes("quote") || query.includes("invoice")){
+    return "Sure. Please use the Quotation section above — tell me the product name, required quantity and destination country, and I can turn it into an invoice.";
   }
   if(query.includes("shipping") || query.includes("delivery")){
     return "Shipping depends on destination, quantity, package size and applicable regulations. Please provide the destination country and quantity.";
@@ -868,24 +1333,32 @@ function checkPassword(){
     isAdmin = true;
     closeAuth();
     document.getElementById('adminOverlay').style.display = "flex";
-    renderManageList();
+    switchTab('upload');
   }else{
     document.getElementById('authError').style.display = "block";
   }
 }
 
-function closeAdmin(){ document.getElementById('adminOverlay').style.display = "none"; }
+function closeAdmin(){ document.getElementById('adminOverlay').style.display = "none"; cancelEdit(); }
 
 function switchTab(tab){
   document.getElementById('tabUpload').classList.toggle('active', tab==='upload');
   document.getElementById('tabManage').classList.toggle('active', tab==='manage');
+  document.getElementById('tabInvoices').classList.toggle('active', tab==='invoices');
   document.getElementById('uploadPane').style.display = tab==='upload' ? 'block' : 'none';
   document.getElementById('managePane').style.display = tab==='manage' ? 'block' : 'none';
+  document.getElementById('invoicesPane').style.display = tab==='invoices' ? 'block' : 'none';
   if(tab==='manage') renderManageList();
+  if(tab==='invoices') renderInvoiceList();
 }
 
-/* ================= ADMIN: UPLOAD ================= */
+/* ================= ADMIN: UPLOAD / EDIT ================= */
+function collectFormRegions(){
+  return Array.from(document.querySelectorAll('#regionCheckboxes input:checked')).map(i => i.value);
+}
+
 async function uploadPost(){
+  const editingId = document.getElementById('editingId').value;
   const name = document.getElementById('fName').value.trim();
   const generic = document.getElementById('fGeneric').value.trim();
   const manufacturer = document.getElementById('fManufacturer').value.trim() || "Sample Manufacturer";
@@ -894,35 +1367,70 @@ async function uploadPost(){
   const category = document.getElementById('fCategory').value.trim();
   const desc = document.getElementById('fDesc').value.trim();
   const icon = document.getElementById('fIcon').value.trim() || "💊";
-  const regions = Array.from(document.querySelectorAll('.region-check input:checked')).map(i => i.value);
+  const regions = collectFormRegions();
 
   if(!name || !generic || !packing || isNaN(price)){
-    alert("Please fill in name, generic, packing and a valid price.");
+    showToast("Please fill in name, generic, packing and a valid price.", "error");
     return;
   }
 
-  const newProduct = {
-    id: "p" + Date.now(),
-    name, generic, manufacturer, packing, price, category, desc, icon, regions
-  };
+  if(editingId){
+    const idx = catalog.findIndex(p => p.id === editingId);
+    if(idx > -1){
+      catalog[idx] = Object.assign({}, catalog[idx], {name, generic, manufacturer, packing, price, category, desc, icon, regions});
+    }
+    showToast("Medicine post updated.", "success");
+  }else{
+    catalog.push({ id: "p" + Date.now(), name, generic, manufacturer, packing, price, category, desc, icon, regions });
+    showToast("Medicine post uploaded to live catalog.", "success");
+  }
 
-  catalog.push(newProduct);
   await saveCatalog();
   renderProducts();
   renderQuoteOptions();
   renderCategoryChips();
-  document.getElementById('statProducts').innerText = catalog.length;
+  animateStat('statProducts', catalog.length);
 
+  cancelEdit();
+  const msg = document.getElementById('uploadMsg');
+  msg.style.display = "block";
+  setTimeout(() => msg.style.display = "none", 2500);
+  if(document.getElementById('tabManage').classList.contains('active')) renderManageList();
+}
+
+function editProduct(id){
+  const p = catalog.find(x => x.id === id);
+  if(!p) return;
+  document.getElementById('editingId').value = p.id;
+  document.getElementById('fName').value = p.name;
+  document.getElementById('fGeneric').value = p.generic;
+  document.getElementById('fManufacturer').value = p.manufacturer;
+  document.getElementById('fPacking').value = p.packing;
+  document.getElementById('fPrice').value = p.price;
+  document.getElementById('fCategory').value = p.category;
+  document.getElementById('fDesc').value = p.desc || "";
+  document.getElementById('fIcon').value = p.icon || "💊";
+  document.querySelectorAll('#regionCheckboxes input').forEach(cb => {
+    cb.checked = (p.regions||[]).includes(cb.value);
+  });
+  document.getElementById('uploadBtn').innerText = "Save Changes";
+  document.getElementById('cancelEditBtn').style.display = "inline-flex";
+  switchTab('upload');
+}
+
+function cancelEdit(){
+  document.getElementById('editingId').value = "";
   document.getElementById('fName').value = "";
   document.getElementById('fGeneric').value = "";
+  document.getElementById('fManufacturer').value = "";
   document.getElementById('fPacking').value = "";
   document.getElementById('fPrice').value = "";
   document.getElementById('fCategory').value = "";
   document.getElementById('fDesc').value = "";
-
-  const msg = document.getElementById('uploadMsg');
-  msg.style.display = "block";
-  setTimeout(() => msg.style.display = "none", 2500);
+  document.getElementById('fIcon').value = "💊";
+  document.querySelectorAll('#regionCheckboxes input').forEach(cb => cb.checked = true);
+  document.getElementById('uploadBtn').innerText = "Upload Medicine Post";
+  document.getElementById('cancelEditBtn').style.display = "none";
 }
 
 /* ================= ADMIN: MANAGE / DELETE ================= */
@@ -930,7 +1438,7 @@ function renderManageList(){
   document.getElementById('manageCount').innerText = catalog.length;
   const el = document.getElementById('manageList');
   if(catalog.length === 0){
-    el.innerHTML = `<div class="empty-catalog">No posts yet. Upload one from the first tab.</div>`;
+    el.innerHTML = `<div class="admin-empty">No posts yet. Upload one from the first tab.</div>`;
     return;
   }
   el.innerHTML = catalog.map(p => `
@@ -939,7 +1447,10 @@ function renderManageList(){
         <div class="ali-name">${p.icon || '💊'} ${p.name}</div>
         <div class="ali-meta">${p.generic} · $${Number(p.price).toFixed(2)}/strip · ${p.packing}</div>
       </div>
-      <button class="ali-del" onclick="deletePost('${p.id}')">Delete</button>
+      <div class="ali-actions">
+        <button class="ali-btn ali-edit" onclick="editProduct('${p.id}')">Edit</button>
+        <button class="ali-btn ali-del" onclick="deletePost('${p.id}')">Delete</button>
+      </div>
     </div>
   `).join('');
 }
@@ -952,7 +1463,26 @@ async function deletePost(id){
   renderProducts();
   renderQuoteOptions();
   renderCategoryChips();
-  document.getElementById('statProducts').innerText = catalog.length;
+  animateStat('statProducts', catalog.length);
+  showToast("Medicine post removed.", "success");
+}
+
+/* ================= ADMIN: INVOICES ================= */
+function renderInvoiceList(){
+  document.getElementById('invoiceCount').innerText = invoices.length;
+  const el = document.getElementById('invoiceList');
+  if(invoices.length === 0){
+    el.innerHTML = `<div class="admin-empty">No invoices generated yet. Create one from the Quotation section.</div>`;
+    return;
+  }
+  el.innerHTML = invoices.slice().reverse().map(inv => `
+    <div class="admin-list-item">
+      <div>
+        <div class="ali-name">${inv.number} · ${inv.product}</div>
+        <div class="ali-meta">${inv.buyer || 'Unnamed buyer'} · ${inv.country || '—'} · ${inv.currency}${Number(inv.total).toFixed(2)} · ${inv.date}</div>
+      </div>
+    </div>
+  `).join('');
 }
 
 /* ================= INIT ================= */
