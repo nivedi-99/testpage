@@ -354,15 +354,40 @@ button{font-family:inherit;}
 .quote-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;}
 
 /* ============ FEATURES ============ */
-.features{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px;}
-.feature{background:var(--card);padding:26px;border-radius:12px;border:1px solid var(--line);transition:.2s;}
-.feature:hover{transform:translateY(-4px);box-shadow:var(--shadow-sm);}
-.feature-icon{
-  width:42px;height:42px;border-radius:9px;background:var(--paper-dim);
-  display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:16px;
+.features{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px;}
+.feature{
+  background:var(--card);padding:28px;border-radius:14px;border:1px solid var(--line);
+  transition:.28s cubic-bezier(.2,.8,.3,1);cursor:pointer;text-align:left;width:100%;
+  font-family:inherit;position:relative;overflow:hidden;
 }
-.feature h3{font-size:16px;margin-bottom:8px;}
-.feature p{color:var(--slate);font-size:13.5px;line-height:1.55;}
+.feature::after{
+  content:"";position:absolute;top:0;left:-6px;bottom:0;width:6px;background:var(--teal);
+  transform:scaleY(0);transform-origin:bottom;transition:.3s ease;
+}
+.feature:hover{transform:translateY(-6px);box-shadow:var(--shadow);border-color:var(--teal);}
+.feature:hover::after{transform:scaleY(1);}
+.feature-icon{
+  width:46px;height:46px;border-radius:10px;background:var(--paper-dim);
+  display:flex;align-items:center;justify-content:center;font-size:21px;margin-bottom:16px;
+  transition:.3s cubic-bezier(.2,1.4,.4,1);
+}
+.feature:hover .product-icon,
+.feature:hover .feature-icon{transform:rotate(-8deg) scale(1.12);background:var(--amber-light);}
+.feature h3{font-size:16.5px;margin-bottom:8px;}
+.feature p{color:var(--slate);font-size:13.5px;line-height:1.55;margin-bottom:14px;}
+.feature-go{
+  font-family:'IBM Plex Mono',monospace;font-size:11.5px;font-weight:700;color:var(--teal);
+  display:flex;align-items:center;gap:6px;opacity:0;transform:translateX(-6px);transition:.25s ease;
+}
+.feature:hover .feature-go{opacity:1;transform:translateX(0);}
+
+/* ---- shipping lane tags (product management) ---- */
+.ship-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+.ship-tag{
+  font-family:'IBM Plex Mono',monospace;font-size:9.5px;font-weight:700;letter-spacing:.03em;
+  background:var(--paper-dim);color:var(--ink);padding:4px 8px;border-radius:5px;border:1px solid var(--line);
+}
+.ship-tag.method{background:#EAF4F3;color:var(--teal);border-color:#cfe6e4;}
 
 /* ============ TRUST STRIP ============ */
 .trust{background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:22px 6%;}
@@ -707,14 +732,24 @@ footer a:hover{color:#fff;}
     <p>Built for international B2B pharmaceutical sales.</p>
   </div>
   <div class="features">
-    <div class="feature"><div class="feature-icon">📦</div><h3>Product Management</h3><p>Maintain products, brands, strengths, manufacturers, packaging and pricing from one admin panel.</p></div>
-    <div class="feature"><div class="feature-icon">🤖</div><h3>AI Sales Assistant</h3><p>Automatically answer common buyer inquiries using your live product catalog.</p></div>
-    <div class="feature"><div class="feature-icon">🧾</div><h3>Quotation → Invoice</h3><p>Turn any quotation into a numbered, printable export invoice in one click.</p></div>
-    <div class="feature"><div class="feature-icon">📊</div><h3>Excel Export</h3><p>Download every invoice ever generated as a spreadsheet for your records.</p></div>
-    <div class="feature"><div class="feature-icon">🚢</div><h3>Region Selector</h3><p>Buyers browse catalog availability and pricing context by destination region.</p></div>
-    <div class="feature"><div class="feature-icon">📱</div><h3>WhatsApp Integration</h3><p>Send generated inquiries straight to your sales WhatsApp line.</p></div>
-    <div class="feature"><div class="feature-icon">🔒</div><h3>Admin Control</h3><p>Password-protected panel to upload, edit and remove medicine posts anytime.</p></div>
-    <div class="feature"><div class="feature-icon">✨</div><h3>Live Catalog Sync</h3><p>Changes you make in the admin panel go live on the catalog instantly for every visitor.</p></div>
+    <button class="feature" onclick="goToProductManagement()">
+      <div class="feature-icon">📦</div>
+      <h3>Product Management</h3>
+      <p>Upload, edit and remove medicine posts, set pricing, and assign international shipping lanes and methods — all from the admin panel.</p>
+      <div class="feature-go">Open admin panel →</div>
+    </button>
+    <button class="feature" onclick="goToQuotationInvoice()">
+      <div class="feature-icon">🧾</div>
+      <h3>Quotation → Invoice</h3>
+      <p>Generate a quotation, convert it into a numbered export invoice, print it as a PDF, and save every record straight to Excel.</p>
+      <div class="feature-go">Generate a quotation →</div>
+    </button>
+    <button class="feature" onclick="goToWhatsApp()">
+      <div class="feature-icon">📱</div>
+      <h3>WhatsApp Integration</h3>
+      <p>Send any generated quotation or invoice straight to your sales WhatsApp line as a ready-to-send inquiry message.</p>
+      <div class="feature-go">Open WhatsApp →</div>
+    </button>
   </div>
 </section>
 
@@ -809,6 +844,23 @@ footer a:hover{color:#fff;}
             <label><input type="checkbox" value="Latin America" checked>Latin America</label>
           </div>
         </div>
+        <div class="form-group">
+          <label>International Shipping Method</label>
+          <select id="fShippingMethod">
+            <option value="Standard">Standard Air Freight</option>
+            <option value="EXP">Express (EXP)</option>
+            <option value="ITPS">International Priority Trade Shipping (ITPS)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Trade Lanes Available</label>
+          <div class="region-check" id="laneCheckboxes">
+            <label><input type="checkbox" value="US to US" checked>US to US</label>
+            <label><input type="checkbox" value="EU to EU" checked>EU to EU</label>
+            <label><input type="checkbox" value="UK to UK" checked>UK to UK</label>
+            <label><input type="checkbox" value="India to Global" checked>India to Global</label>
+          </div>
+        </div>
         <div style="display:flex;gap:10px;">
           <button class="btn btn-primary btn-block" id="uploadBtn" onclick="uploadPost()">Upload Medicine Post</button>
           <button class="btn btn-ghost" id="cancelEditBtn" style="display:none;" onclick="cancelEdit()">Cancel</button>
@@ -898,13 +950,20 @@ footer a:hover{color:#fff;}
 const ADMIN_PASSWORD = "PharmaExport@2026";
 
 const DEFAULT_CATALOG = [
-  {id:"p1", name:"Pregabalin 300mg", generic:"Pregabalin", manufacturer:"Sample Manufacturer", packing:"1 x 10", price:1.30, category:"Neurology", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific","Africa","Latin America"]},
-  {id:"p2", name:"Sildenafil 100mg", generic:"Sildenafil", manufacturer:"Sample Manufacturer", packing:"1 x 10", price:2.50, category:"Cardiology", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific","Africa","Latin America"]},
-  {id:"p3", name:"Tadalafil 20mg", generic:"Tadalafil", manufacturer:"Sample Manufacturer", packing:"1 x 10", price:0.50, category:"Cardiology", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific","Africa","Latin America"]},
-  {id:"p4", name:"Azithromycin 250mg", generic:"Azithromycin", manufacturer:"Sample Manufacturer", packing:"1 x 6", price:1.20, category:"Antibiotic", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific","Africa","Latin America"]},
-  {id:"p5", name:"Tapentadol 100mg", generic:"Tapentadol", manufacturer:"Sample Manufacturer", packing:"1 x 10", price:2.20, category:"Neurology", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific"]},
-  {id:"p6", name:"Gabapentin 800mg", generic:"Gabapentin", manufacturer:"Sample Manufacturer", packing:"1 x 10", price:2.00, category:"Neurology", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific","Africa","Latin America"]}
+  {id:"p1", name:"Pregabalin 300mg", generic:"Pregabalin", manufacturer:"Sample Manufacturer", packing:"1 x 10", price:1.30, category:"Neurology", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific","Africa","Latin America"], shippingMethod:"EXP", lanes:["India to Global","EU to EU"]},
+  {id:"p2", name:"Sildenafil 100mg", generic:"Sildenafil", manufacturer:"Sample Manufacturer", packing:"1 x 10", price:2.50, category:"Cardiology", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific","Africa","Latin America"], shippingMethod:"ITPS", lanes:["India to Global","US to US"]},
+  {id:"p3", name:"Tadalafil 20mg", generic:"Tadalafil", manufacturer:"Sample Manufacturer", packing:"1 x 10", price:0.50, category:"Cardiology", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific","Africa","Latin America"], shippingMethod:"Standard", lanes:["India to Global","UK to UK"]},
+  {id:"p4", name:"Azithromycin 250mg", generic:"Azithromycin", manufacturer:"Sample Manufacturer", packing:"1 x 6", price:1.20, category:"Antibiotic", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific","Africa","Latin America"], shippingMethod:"EXP", lanes:["India to Global"]},
+  {id:"p5", name:"Tapentadol 100mg", generic:"Tapentadol", manufacturer:"Sample Manufacturer", packing:"1 x 10", price:2.20, category:"Neurology", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific"], shippingMethod:"ITPS", lanes:["India to Global","EU to EU"]},
+  {id:"p6", name:"Gabapentin 800mg", generic:"Gabapentin", manufacturer:"Sample Manufacturer", packing:"1 x 10", price:2.00, category:"Neurology", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific","Africa","Latin America"], shippingMethod:"Standard", lanes:["India to Global"]}
 ];
+
+const SHIPPING_METHODS = [
+  {id:"Standard", label:"Standard Air Freight"},
+  {id:"EXP", label:"Express (EXP)"},
+  {id:"ITPS", label:"International Priority Trade Shipping (ITPS)"}
+];
+const TRADE_LANES = ["US to US", "EU to EU", "UK to UK", "India to Global"];
 
 const REGIONS = [
   {id:"Global", flag:"🌍", sub:"All listed markets"},
@@ -926,6 +985,21 @@ let invoiceCounter = 1;
 let activeCategory = "All";
 let currentRegion = "Global";
 let isAdmin = false;
+
+/* ================= FEATURE TILE NAVIGATION ================= */
+function goToProductManagement(){
+  openAdmin();
+}
+function goToQuotationInvoice(){
+  document.getElementById('quotation').scrollIntoView({behavior:'smooth'});
+  setTimeout(() => showToast("Fill in the form, then convert to invoice or export to Excel.", "success"), 400);
+}
+function goToWhatsApp(){
+  if(window.currentQuote){ sendWhatsApp(); return; }
+  const phone = "918830290410"; // Replace with your business WhatsApp number
+  const message = "Hello, I'm interested in your pharmaceutical export catalog. Could you share more details on availability and pricing?";
+  window.open("https://wa.me/" + phone + "?text=" + encodeURIComponent(message), "_blank");
+}
 
 /* ================= TOASTS ================= */
 function showToast(msg, type){
@@ -1105,7 +1179,11 @@ function renderProducts(){
           <div class="spec-row"><span>Category</span><b>${p.category||'—'}</b></div>
         </div>
         <div class="product-price">$${Number(p.price).toFixed(2)} <small>/ strip</small></div>
-        <button class="btn btn-primary btn-block quote-btn" onclick="selectProduct('${p.id}')">Request Quote</button>
+        <div class="ship-tags">
+          ${p.shippingMethod ? `<span class="ship-tag method">${p.shippingMethod}</span>` : ''}
+          ${(p.lanes||[]).map(l => `<span class="ship-tag">${l}</span>`).join('')}
+        </div>
+        <button class="btn btn-primary btn-block quote-btn" style="margin-top:14px;" onclick="selectProduct('${p.id}')">Request Quote</button>
       </div>
     `;
   }).join('');
@@ -1194,7 +1272,7 @@ Estimated Total: ${q.currency}${q.total.toFixed(2)}
 
 Please confirm availability, final quotation and applicable shipping/import requirements.`;
 
-  const phone = "919588423570"; // Replace with your business WhatsApp number (country code + number, no + or spaces)
+  const phone = "918830290410"; // Replace with your business WhatsApp number (country code + number, no + or spaces)
   const url = "https://wa.me/" + phone + "?text=" + encodeURIComponent(message);
   window.open(url, "_blank");
 }
@@ -1368,6 +1446,8 @@ async function uploadPost(){
   const desc = document.getElementById('fDesc').value.trim();
   const icon = document.getElementById('fIcon').value.trim() || "💊";
   const regions = collectFormRegions();
+  const shippingMethod = document.getElementById('fShippingMethod').value;
+  const lanes = Array.from(document.querySelectorAll('#laneCheckboxes input:checked')).map(i => i.value);
 
   if(!name || !generic || !packing || isNaN(price)){
     showToast("Please fill in name, generic, packing and a valid price.", "error");
@@ -1377,11 +1457,11 @@ async function uploadPost(){
   if(editingId){
     const idx = catalog.findIndex(p => p.id === editingId);
     if(idx > -1){
-      catalog[idx] = Object.assign({}, catalog[idx], {name, generic, manufacturer, packing, price, category, desc, icon, regions});
+      catalog[idx] = Object.assign({}, catalog[idx], {name, generic, manufacturer, packing, price, category, desc, icon, regions, shippingMethod, lanes});
     }
     showToast("Medicine post updated.", "success");
   }else{
-    catalog.push({ id: "p" + Date.now(), name, generic, manufacturer, packing, price, category, desc, icon, regions });
+    catalog.push({ id: "p" + Date.now(), name, generic, manufacturer, packing, price, category, desc, icon, regions, shippingMethod, lanes });
     showToast("Medicine post uploaded to live catalog.", "success");
   }
 
@@ -1413,6 +1493,10 @@ function editProduct(id){
   document.querySelectorAll('#regionCheckboxes input').forEach(cb => {
     cb.checked = (p.regions||[]).includes(cb.value);
   });
+  document.getElementById('fShippingMethod').value = p.shippingMethod || "Standard";
+  document.querySelectorAll('#laneCheckboxes input').forEach(cb => {
+    cb.checked = (p.lanes||[]).includes(cb.value);
+  });
   document.getElementById('uploadBtn').innerText = "Save Changes";
   document.getElementById('cancelEditBtn').style.display = "inline-flex";
   switchTab('upload');
@@ -1429,6 +1513,8 @@ function cancelEdit(){
   document.getElementById('fDesc').value = "";
   document.getElementById('fIcon').value = "💊";
   document.querySelectorAll('#regionCheckboxes input').forEach(cb => cb.checked = true);
+  document.getElementById('fShippingMethod').value = "Standard";
+  document.querySelectorAll('#laneCheckboxes input').forEach(cb => cb.checked = true);
   document.getElementById('uploadBtn').innerText = "Upload Medicine Post";
   document.getElementById('cancelEditBtn').style.display = "none";
 }
@@ -1445,7 +1531,7 @@ function renderManageList(){
     <div class="admin-list-item">
       <div>
         <div class="ali-name">${p.icon || '💊'} ${p.name}</div>
-        <div class="ali-meta">${p.generic} · $${Number(p.price).toFixed(2)}/strip · ${p.packing}</div>
+        <div class="ali-meta">${p.generic} · $${Number(p.price).toFixed(2)}/strip · ${p.packing} · ${p.shippingMethod || 'Standard'}</div>
       </div>
       <div class="ali-actions">
         <button class="ali-btn ali-edit" onclick="editProduct('${p.id}')">Edit</button>
