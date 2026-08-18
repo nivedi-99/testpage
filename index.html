@@ -944,18 +944,21 @@ footer a:hover{color:#fff;}
 
 <script>
 /* ================= CONFIG ================= */
-// Change this constant to set your own master password.
-// Note: this is a client-side demo lock — anyone viewing the page source can see this value,
-// it is not a substitute for real server-side authentication.
 const ADMIN_PASSWORD = "PharmaExport@2026";
 
 const DEFAULT_CATALOG = [
-  {id:"p1", name:"Pregabalin 300mg", generic:"Pregabalin", manufacturer:"Sample Manufacturer", packing:"1 x 10", price:1.30, category:"Neurology", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific","Africa","Latin America"], shippingMethod:"EXP", lanes:["India to Global","EU to EU"]},
-  {id:"p2", name:"Sildenafil 100mg", generic:"Sildenafil", manufacturer:"Sample Manufacturer", packing:"1 x 10", price:2.50, category:"Cardiology", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific","Africa","Latin America"], shippingMethod:"ITPS", lanes:["India to Global","US to US"]},
-  {id:"p3", name:"Tadalafil 20mg", generic:"Tadalafil", manufacturer:"Sample Manufacturer", packing:"1 x 10", price:0.50, category:"Cardiology", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific","Africa","Latin America"], shippingMethod:"Standard", lanes:["India to Global","UK to UK"]},
-  {id:"p4", name:"Azithromycin 250mg", generic:"Azithromycin", manufacturer:"Sample Manufacturer", packing:"1 x 6", price:1.20, category:"Antibiotic", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific","Africa","Latin America"], shippingMethod:"EXP", lanes:["India to Global"]},
-  {id:"p5", name:"Tapentadol 100mg", generic:"Tapentadol", manufacturer:"Sample Manufacturer", packing:"1 x 10", price:2.20, category:"Neurology", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific"], shippingMethod:"ITPS", lanes:["India to Global","EU to EU"]},
-  {id:"p6", name:"Gabapentin 800mg", generic:"Gabapentin", manufacturer:"Sample Manufacturer", packing:"1 x 10", price:2.00, category:"Neurology", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific","Africa","Latin America"], shippingMethod:"Standard", lanes:["India to Global"]}
+  {id:"p1", name:"Cenforce 100", generic:"Sildenafil 100mg", manufacturer:"Sample Manufacturer", packing:"1 x 10", price:2.50, category:"Cardiology", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific","Africa","Latin America"], shippingMethod:"ITPS", lanes:["India to Global","US to US"]},
+  {id:"p2", name:"Cenforce 200", generic:"Sildenafil 200mg", manufacturer:"Sample Manufacturer", packing:"1 x 10", price:3.00, category:"Cardiology", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific","Africa","Latin America"], shippingMethod:"ITPS", lanes:["India to Global","US to US"]},
+  {id:"p3", name:"Vidalista 20", generic:"Tadalafil 20mg", manufacturer:"Sample Manufacturer", packing:"1 x 10", price:0.50, category:"Cardiology", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific","Africa","Latin America"], shippingMethod:"Standard", lanes:["India to Global","UK to UK"]},
+  {id:"p4", name:"Vidalista 80", generic:"Tadalafil 80mg", manufacturer:"Sample Manufacturer", packing:"1 x 10", price:1.50, category:"Cardiology", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific","Africa","Latin America"], shippingMethod:"Standard", lanes:["India to Global","UK to UK"]},
+  {id:"p5", name:"Abortion Kit", generic:"Mifepristone and Misoprostol", manufacturer:"Sample Manufacturer", packing:"1 Kit", price:5.00, category:"Women's Health", desc:"", icon:"🩺", regions:["Europe","North America","Middle East","Asia Pacific","Africa","Latin America"], shippingMethod:"ITPS", lanes:["India to Global","EU to EU"]},
+  {id:"p6", name:"MIFEGEST KIT", generic:"Mifepristone and Misoprostol", manufacturer:"Sample Manufacturer", packing:"1 Kit", price:5.00, category:"Women's Health", desc:"", icon:"🩺", regions:["Europe","North America","Middle East","Asia Pacific","Africa","Latin America"], shippingMethod:"ITPS", lanes:["India to Global","EU to EU"]},
+  {id:"p7", name:"ESTRAHEAL 2", generic:"Estradiol 2mg", manufacturer:"Sample Manufacturer", packing:"1 x 10", price:1.50, category:"Hormonal Therapy", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific","Africa","Latin America"], shippingMethod:"Standard", lanes:["India to Global","EU to EU"]},
+  {id:"p8", name:"ESTRASIGN 2", generic:"Estradiol 2mg", manufacturer:"Sample Manufacturer", packing:"1 x 10", price:1.50, category:"Hormonal Therapy", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific","Africa","Latin America"], shippingMethod:"Standard", lanes:["India to Global","EU to EU"]},
+  {id:"p9", name:"GESTHEAL 200", generic:"Progesterone 200mg", manufacturer:"Sample Manufacturer", packing:"1 x 10", price:2.00, category:"Hormonal Therapy", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific","Africa","Latin America"], shippingMethod:"Standard", lanes:["India to Global","EU to EU"]},
+  {id:"p10", name:"Tapaday 100", generic:"Tapentadol 100mg", manufacturer:"Sample Manufacturer", packing:"1 x 10", price:2.20, category:"Pain Management", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific"], shippingMethod:"ITPS", lanes:["India to Global","EU to EU"]},
+  {id:"p11", name:"Tapaday 200", generic:"Tapentadol 200mg", manufacturer:"Sample Manufacturer", packing:"1 x 10", price:3.50, category:"Pain Management", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific"], shippingMethod:"ITPS", lanes:["India to Global","EU to EU"]},
+  {id:"p12", name:"Modvigil 200mg", generic:"Modafinil 200mg", manufacturer:"Sample Manufacturer", packing:"1 x 10", price:2.00, category:"Neurology", desc:"", icon:"💊", regions:["Europe","North America","Middle East","Asia Pacific","Africa","Latin America"], shippingMethod:"EXP", lanes:["India to Global","EU to EU"]}
 ];
 
 const SHIPPING_METHODS = [
@@ -996,7 +999,7 @@ function goToQuotationInvoice(){
 }
 function goToWhatsApp(){
   if(window.currentQuote){ sendWhatsApp(); return; }
-  const phone = "919588423570"; // Replace with your business WhatsApp number
+  const phone = "919588423570";
   const message = "Hello, I'm interested in your pharmaceutical export catalog. Could you share more details on availability and pricing?";
   window.open("https://wa.me/" + phone + "?text=" + encodeURIComponent(message), "_blank");
 }
@@ -1272,7 +1275,7 @@ Estimated Total: ${q.currency}${q.total.toFixed(2)}
 
 Please confirm availability, final quotation and applicable shipping/import requirements.`;
 
-  const phone = "918830290410"; // Replace with your business WhatsApp number (country code + number, no + or spaces)
+  const phone = "918830290410";
   const url = "https://wa.me/" + phone + "?text=" + encodeURIComponent(message);
   window.open(url, "_blank");
 }
